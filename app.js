@@ -4,7 +4,7 @@
  */
 'use strict';
 
-const APP_VERSION = '1.0.3';
+const APP_VERSION = '1.0.4';
 const MAX_PHOTO_PX = 1600;        // delší strana fotky po zmenšení
 const JPEG_QUALITY = 0.72;
 const MAX_PART_BYTES = 15 * 1024 * 1024; // velikost jedné zásilky (e-mail mívá limit ~20–25 MB)
@@ -79,6 +79,26 @@ async function loadState() {
   S.settings = Object.assign({}, DEFAULT_SETTINGS, (await kvGet('settings')) || {});
   const all = await readingsAll();
   S.readings = new Map(all.map((r) => [r.meterId, r]));
+  // Ukázková data se po aktualizaci obnoví na aktuální podobu (i když byla nahrána starší verzí).
+  // settings.demo: true = ukázka, false = skutečný Excel, undefined = data ze starší verze (odhadnout)
+  if (S.meters.length && (S.settings.demo === true || (S.settings.demo === undefined && looksLikeDemo(S.meters)))) {
+    const fresh = demoMeters();
+    if (JSON.stringify(fresh) !== JSON.stringify(S.meters)) { S.meters = fresh; await kvSet('meters', fresh); }
+    if (!S.settings.demo) { S.settings.demo = true; await saveSettings(); }
+  }
+}
+function looksLikeDemo(meters) { // seznam nahraný tlačítkem „Vyzkoušet s ukázkovými daty“ ve starší verzi
+  const ids = new Set();
+  for (const m of demoMeters()) { ids.add(m.id); ids.add(m.baseId); }
+  return meters.every((m) => ids.has(m.id));
+}
+async function loadDemo() {
+  S.meters = demoMeters();
+  S.settings.demo = true;
+  S.settings.kolega = '';
+  await kvSet('meters', S.meters);
+  await saveSettings();
+  toast('Nahrána ukázková data');
 }
 const saveSettings = () => kvSet('settings', S.settings);
 
@@ -255,6 +275,7 @@ async function finishImport(kolega) {
   const { meters } = S.importPreview;
   S.meters = meters;
   S.settings.kolega = kolega;
+  S.settings.demo = false;
   if (kolega && !S.settings.jmeno) S.settings.jmeno = kolega;
   await kvSet('meters', meters);
   await saveSettings();
@@ -272,7 +293,7 @@ function demoMeters() {
     ['Lipová 12, Praha 2', 'Elektroměr – společné prostory', 'Sklep, rozvodna', '41 552 107', '18 230', '2', '7 410'],
     ['Lipová 12, Praha 2', 'Elektroměr – výtah', 'Strojovna výtahu', '41 552 288', '6 512'],
     ['Lipová 12, Praha 2', 'Hlavní vodoměr PVK', 'Sklep, vodoměrná šachta', 'PVK 8 120 334', '4 871'],
-    ['Na Výsluní 5, Praha 10', 'Elektroměr – společné prostory', 'Chodba přízemí', '30 117 920', '9 744'],
+    ['Na Výsluní 5, Praha 10', 'Elektroměr – společné prostory', 'Chodba přízemí', '30 117 920', '9 744', '2', '3 015'],
     ['Na Výsluní 5, Praha 10', 'Hlavní vodoměr PVK', 'Sklep', 'PVK 7 334 011', '2 315'],
     ['Na Výsluní 5, Praha 10', 'Plynoměr – kotelna', 'Kotelna', 'G 2210 553', '15 902'],
     ['Školní 241, Řevnice', 'Elektroměr – společné prostory', 'Zádveří', '55 001 432', '3 120'],
@@ -741,6 +762,7 @@ function viewSettings() {
     <h2>Seznam měřidel</h2>
     <p class="hint">Načteno ${S.meters.length} měřidel. Při načtení nového seznamu zůstanou odečty u měřidel, která v něm jsou se stejnou adresou, názvem, umístěním a výrobním číslem.</p>
     <button class="btn" data-act="import">📄 Načíst (nový) seznam z Excelu</button>
+    <button class="btn" data-act="demo">Nahrát ukázková data</button>
     <button class="btn link" data-act="template">Stáhnout vzor tabulky</button>
     <h2>Smazání</h2>
     <button class="btn danger" data-act="delsent">Smazat z telefonu odeslané fotky</button>
@@ -802,10 +824,9 @@ app.addEventListener('click', async (e) => {
     case 'import': xlsInput.value = ''; xlsInput.click(); break;
     case 'template': downloadTemplate(); break;
     case 'demo':
-      S.meters = demoMeters();
-      await kvSet('meters', S.meters);
-      toast('Nahrána ukázková data');
-      render();
+      if (S.meters.length && !S.settings.demo && !confirm('Nahradit současný seznam měřidel ukázkovými daty? Odečty skutečných měřidel zůstanou v telefonu, ale nebudou vidět, dokud znovu nenačtete svůj Excel.')) break;
+      await loadDemo();
+      location.hash === '#/' ? render() : location.replace('#/');
       break;
     case 'shoot': shoot(id); break;
     case 'detail': go('#/meridlo/' + id); break;
