@@ -4,7 +4,7 @@
  */
 'use strict';
 
-const APP_VERSION = '1.0.2';
+const APP_VERSION = '1.0.3';
 const MAX_PHOTO_PX = 1600;        // delší strana fotky po zmenšení
 const JPEG_QUALITY = 0.72;
 const MAX_PART_BYTES = 15 * 1024 * 1024; // velikost jedné zásilky (e-mail mívá limit ~20–25 MB)
@@ -62,7 +62,8 @@ async function clearAllReadings() {
 /* Stav aplikace                                                       */
 /* ------------------------------------------------------------------ */
 const S = {
-  meters: [],            // [{id, adresa, meridlo, umisteni, vc, posledni, poznamka, kolega}]
+  meters: [],            // položky k odečtu: [{id, baseId, adresa, meridlo, tarif, tk, umisteni, vc, posledni, poznamka, kolega}]
+                         // dvoutarifní elektroměr = 2 položky (T1 · 1.8.1 a T2 · 1.8.2)
   settings: {},
   readings: new Map(),   // meterId -> odečet
   pending: null,         // {meterId, blob, url} – fotka čekající na potvrzení
@@ -169,12 +170,31 @@ const COLS = {
   meridlo: ['meridlo', 'druh', 'druh meridla', 'typ', 'typ meridla', 'nazev', 'nazev meridla'],
   umisteni: ['umisteni', 'misto', 'kde', 'umisteni meridla'],
   vc: ['vyrobni cislo', 'v.c.', 'v. c.', 'vc', 'cislo meridla', 'cislo', 'seriove cislo'],
-  posledni: ['posledni stav', 'minuly stav', 'predchozi stav', 'stav minule', 'stav k 31.12.2025'],
+  posledni: ['posledni stav', 'minuly stav', 'predchozi stav', 'stav minule', 'stav k 31.12.2025',
+    'posledni stav t1', 'minuly stav t1', 'predchozi stav t1', 'posledni stav 1.8.1', 'minuly stav 1.8.1'],
+  posledni2: ['posledni stav t2', 'minuly stav t2', 'predchozi stav t2', 'posledni stav 1.8.2', 'minuly stav 1.8.2'],
+  tarify: ['tarify', 'tarif', 'pocet tarifu', 'dvoutarif', 'dvoutarifni'],
   poznamka: ['poznamka', 'pozn.', 'pozn', 'poznamky'],
   kolega: ['kolega', 'odecitatel', 'odecita', 'pracovnik', 'kdo odecita', 'technik'],
 };
+// Dvoutarifní? Sloupec „Tarify“ (2 / ano / T1+T2 / 1.8.1+1.8.2 / NT+VT) nebo slovo „dvoutarif“ v názvu měřidla.
+function isDvoutarif(tarify, meridlo) {
+  const t = norm(tarify);
+  if (/^(2|ano|a|x|dvoutarif\w*|2 tarify|dva)$/.test(t)) return true;
+  if (/t1.*t2|1\.8\.1|nt.*vt|vt.*nt/.test(t)) return true;
+  return /dvoutarif/.test(norm(meridlo));
+}
+function expandMeter(base) { // z jednoho řádku tabulky udělá 1 nebo 2 položky k odečtu
+  const { posledni2, tarify, ...m } = base;
+  if (!isDvoutarif(tarify, m.meridlo)) return [{ ...m, baseId: m.id, tarif: '', tk: '' }];
+  return [
+    { ...m, id: m.id + '-t1', baseId: m.id, tarif: 'T1 · 1.8.1', tk: 'T1' },
+    { ...m, id: m.id + '-t2', baseId: m.id, tarif: 'T2 · 1.8.2', tk: 'T2', posledni: posledni2 || '' },
+  ];
+}
 function mapHeader(h) {
   const n = norm(h).replace(/:$/, '');
+  if (/^(posledni|minuly|predchozi)/.test(n) && /(t2|1\.8\.2)/.test(n)) return 'posledni2';
   for (const [key, names] of Object.entries(COLS)) {
     if (names.includes(n)) return key;
   }
@@ -208,10 +228,11 @@ function parseWorkbook(buf) {
     let id = 'm' + hash([norm(r.adresa), norm(r.meridlo), norm(r.umisteni), norm(r.vc)].join('|'));
     const n = (seen.get(id) || 0) + 1; seen.set(id, n);
     if (n > 1) id += '-' + n;
-    meters.push({
+    meters.push(...expandMeter({
       id, adresa: r.adresa, meridlo: r.meridlo, umisteni: r.umisteni || '', vc: r.vc || '',
-      posledni: r.posledni || '', poznamka: r.poznamka || '', kolega: r.kolega || '',
-    });
+      posledni: r.posledni || '', posledni2: r.posledni2 || '', tarify: r.tarify || '',
+      poznamka: r.poznamka || '', kolega: r.kolega || '',
+    }));
   }
   if (!meters.length) throw new Error('V tabulce jsem nenašel žádné řádky s adresou a měřidlem.');
   return meters;
@@ -241,13 +262,14 @@ async function finishImport(kolega) {
   busy(false);
   const ids = new Set(meters.map((m) => m.id));
   const kept = [...S.readings.keys()].filter((id) => ids.has(id)).length;
-  toast(`Načteno ${visibleMeters().length} měřidel` + (kept ? `, zachováno ${kept} odečtů` : ''), 3500);
+  const nMer = new Set(visibleMeters().map((m) => m.baseId || m.id)).size;
+  toast(`Načteno ${nMer} ${nMer === 1 ? 'měřidlo' : nMer >= 2 && nMer <= 4 ? 'měřidla' : 'měřidel'}` + (kept ? `, zachováno ${kept} odečtů` : ''), 3500);
   location.replace('#/');
 }
 
 function demoMeters() {
   const rows = [
-    ['Lipová 12, Praha 2', 'Elektroměr – společné prostory', 'Sklep, rozvodna', '41 552 107', '18 230'],
+    ['Lipová 12, Praha 2', 'Elektroměr – společné prostory', 'Sklep, rozvodna', '41 552 107', '18 230', '2', '7 410'],
     ['Lipová 12, Praha 2', 'Elektroměr – výtah', 'Strojovna výtahu', '41 552 288', '6 512'],
     ['Lipová 12, Praha 2', 'Hlavní vodoměr PVK', 'Sklep, vodoměrná šachta', 'PVK 8 120 334', '4 871'],
     ['Na Výsluní 5, Praha 10', 'Elektroměr – společné prostory', 'Chodba přízemí', '30 117 920', '9 744'],
@@ -257,22 +279,22 @@ function demoMeters() {
     ['Školní 241, Řevnice', 'Vodoměr – byt 1', 'Koupelna byt 1', 'SV 220 118', '412'],
     ['Školní 241, Řevnice', 'Vodoměr – byt 2', 'Koupelna byt 2', 'SV 220 119', '388'],
   ];
-  return rows.map(([adresa, meridlo, umisteni, vc, posledni]) => ({
+  return rows.flatMap(([adresa, meridlo, umisteni, vc, posledni, tarify, posledni2]) => expandMeter({
     id: 'm' + hash([norm(adresa), norm(meridlo), norm(umisteni), norm(vc)].join('|')),
-    adresa, meridlo, umisteni, vc, posledni, poznamka: '', kolega: '',
+    adresa, meridlo, umisteni, vc, posledni, posledni2: posledni2 || '', tarify: tarify || '', poznamka: '', kolega: '',
   }));
 }
 
 function downloadTemplate() {
   const data = [
-    ['Adresa', 'Měřidlo', 'Umístění', 'Výrobní číslo', 'Poslední stav', 'Poznámka', 'Kolega'],
-    ['Lipová 12, Praha 2', 'Elektroměr – společné prostory', 'Sklep, rozvodna', '41 552 107', '18 230', '', 'Novák'],
-    ['', 'Elektroměr – výtah', 'Strojovna výtahu', '41 552 288', '6 512', '', 'Novák'],
-    ['', 'Hlavní vodoměr PVK', 'Sklep, šachta', 'PVK 8 120 334', '4 871', 'klíč u správce', 'Novák'],
-    ['Na Výsluní 5, Praha 10', 'Plynoměr – kotelna', 'Kotelna', 'G 2210 553', '15 902', '', 'Dvořák'],
+    ['Adresa', 'Měřidlo', 'Tarify', 'Umístění', 'Výrobní číslo', 'Poslední stav', 'Poslední stav T2', 'Poznámka', 'Kolega'],
+    ['Lipová 12, Praha 2', 'Elektroměr – společné prostory', '2', 'Sklep, rozvodna', '41 552 107', '18 230', '7 410', '', 'Novák'],
+    ['', 'Elektroměr – výtah', '', 'Strojovna výtahu', '41 552 288', '6 512', '', '', 'Novák'],
+    ['', 'Hlavní vodoměr PVK', '', 'Sklep, šachta', 'PVK 8 120 334', '4 871', '', 'klíč u správce', 'Novák'],
+    ['Na Výsluní 5, Praha 10', 'Plynoměr – kotelna', '', 'Kotelna', 'G 2210 553', '15 902', '', '', 'Dvořák'],
   ];
   const ws = XLSX.utils.aoa_to_sheet(data);
-  ws['!cols'] = [{ wch: 28 }, { wch: 32 }, { wch: 22 }, { wch: 16 }, { wch: 14 }, { wch: 20 }, { wch: 12 }];
+  ws['!cols'] = [{ wch: 28 }, { wch: 32 }, { wch: 8 }, { wch: 22 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 20 }, { wch: 12 }];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Měřidla');
   XLSX.writeFile(wb, 'vzor-meridla.xlsx');
@@ -308,7 +330,7 @@ async function compressPhoto(file, meter, when) {
   // popisek dole: adresa, měřidlo, výrobní číslo, čas, kdo
   const fs = Math.max(14, Math.round(w / 38));
   const lines = [
-    `${meter.adresa} – ${meter.meridlo}`,
+    `${meter.adresa} – ${meter.meridlo}${meter.tarif ? ' – ' + meter.tarif : ''}`,
     [meter.umisteni, meter.vc ? 'VČ ' + meter.vc : '', fmtCas(when), S.settings.jmeno].filter(Boolean).join(' · '),
   ];
   const pad = Math.round(fs * 0.6);
@@ -326,7 +348,7 @@ async function compressPhoto(file, meter, when) {
 function photoFileName(m, when) {
   const d = new Date(when);
   const t = `${stampDate(d)}_${pad(d.getHours())}${pad(d.getMinutes())}`;
-  return [t, slug(m.adresa, 30), slug(m.meridlo, 30), m.vc ? slug(m.vc, 20) : ''].filter(Boolean).join('_') + '.jpg';
+  return [t, slug(m.adresa, 30), slug(m.meridlo, 30), m.tk ? m.tk : '', m.vc ? slug(m.vc, 20) : ''].filter(Boolean).join('_') + '.jpg';
 }
 
 /* Ťuknutí na měřidlo → fotoaparát */
@@ -362,7 +384,8 @@ async function savePending({ stav, poznamka }) {
   const buf = await p.blob.arrayBuffer(); // ArrayBuffer je v IndexedDB spolehlivější než Blob (starší iOS)
   const reading = {
     meterId: meter.id,
-    adresa: meter.adresa, meridlo: meter.meridlo, umisteni: meter.umisteni, vc: meter.vc, posledni: meter.posledni,
+    adresa: meter.adresa, meridlo: meter.meridlo, tarif: meter.tarif || '', tk: meter.tk || '',
+    umisteni: meter.umisteni, vc: meter.vc, posledni: meter.posledni,
     takenAt: p.when, stav: stav || '', poznamka: poznamka || '',
     jmeno: S.settings.jmeno || '', fileName: photoFileName(meter, p.when), size: buf.byteLength, sentAt: null,
   };
@@ -391,7 +414,7 @@ function summaryRows() {
 }
 function rowFor(m, r) {
   return {
-    'Adresa': m.adresa, 'Měřidlo': m.meridlo, 'Umístění': m.umisteni || '', 'Výrobní číslo': m.vc || '',
+    'Adresa': m.adresa, 'Měřidlo': m.meridlo, 'Tarif': m.tarif || '', 'Umístění': m.umisteni || '', 'Výrobní číslo': m.vc || '',
     'Minulý stav': m.posledni || '', 'Nový stav (zapsaný)': r ? r.stav : '',
     'Odečteno': r ? fmtCas(r.takenAt) : 'NEODEČTENO', 'Odečetl': r ? r.jmeno : '',
     'Fotka (soubor)': r ? r.fileName : '', 'Poznámka': r ? r.poznamka : '',
@@ -399,7 +422,7 @@ function rowFor(m, r) {
 }
 function summaryFile() {
   const ws = XLSX.utils.json_to_sheet(summaryRows());
-  ws['!cols'] = [{ wch: 28 }, { wch: 30 }, { wch: 20 }, { wch: 16 }, { wch: 12 }, { wch: 14 }, { wch: 18 }, { wch: 14 }, { wch: 50 }, { wch: 24 }];
+  ws['!cols'] = [{ wch: 28 }, { wch: 30 }, { wch: 11 }, { wch: 20 }, { wch: 16 }, { wch: 12 }, { wch: 14 }, { wch: 18 }, { wch: 14 }, { wch: 50 }, { wch: 24 }];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Odečty');
   const out = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
@@ -551,7 +574,7 @@ function viewHome() {
     return `<li><button class="item ${all ? 'hotovo' : ''}" data-go="#/objekt/${encodeURIComponent(o.adresa)}">
       <span class="ico">${all ? '✅' : '🏠'}</span>
       <span class="txt"><span class="t1">${esc(o.adresa)}</span>
-        <span class="t2">${o.list.map((m) => ikona(m.meridlo)).join(' ')}</span>
+        <span class="t2">${o.list.filter((m, i, arr) => arr.findIndex((x) => (x.baseId || x.id) === (m.baseId || m.id)) === i).map((m) => ikona(m.meridlo)).join(' ')}</span>
         <div class="progress"><div style="width:${Math.round((d / o.list.length) * 100)}%"></div></div></span>
       <span class="stav">${d}/${o.list.length}</span>
     </button></li>`;
@@ -559,7 +582,7 @@ function viewHome() {
   const unsent = unsentCount();
   return bar('Odečty měřidel', sub, { right }) + `<main>
     ${plochaBanner()}
-    <p class="hint">Hotovo ${done} z ${total} měřidel · ${objs.length} objektů</p>
+    <p class="hint">Hotovo ${done} z ${total} odečtů · ${objs.length} objektů</p>
     ${objs.length > 6 ? `<input class="search" type="search" placeholder="Hledat adresu…" value="${esc(S.search)}" data-act="search">` : ''}
     <ul class="list" id="objlist">${items || '<p class="hint">Nic nenalezeno.</p>'}</ul>
   </main>
@@ -578,7 +601,7 @@ function viewObject(adresa) {
     const stav = r ? `✓ ${esc(new Date(r.takenAt).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' }))}${r.stav ? `<br>${esc(r.stav)}` : ''}${r.sentAt ? '<br>📤' : ''}` : '📷';
     return `<li><button class="item ${cls}" id="it-${m.id}" data-act="${r ? 'detail' : 'shoot'}" data-id="${m.id}">
       <span class="ico">${ikona(m.meridlo)}</span>
-      <span class="txt"><span class="t1">${esc(m.meridlo)}</span><span class="t2">${t2}${m.posledni ? `<br>minule: ${esc(m.posledni)}` : ''}</span></span>
+      <span class="txt"><span class="t1">${esc(m.meridlo)}${m.tarif ? ` <span class="tarif">${esc(m.tarif)}</span>` : ''}</span><span class="t2">${t2}${m.posledni ? `<br>minule: ${esc(m.posledni)}` : ''}</span></span>
       <span class="stav">${stav}</span>
     </button></li>`;
   }).join('');
@@ -595,7 +618,7 @@ function viewConfirm() {
   if (!p || !p.blob) { location.replace('#/'); return ''; }
   const m = S.meters.find((x) => x.id === p.meterId);
   const old = S.readings.get(p.meterId);
-  return bar(m.meridlo, m.adresa, { back: true }) + `<main>
+  return bar(m.meridlo + (m.tarif ? ' – ' + m.tarif : ''), m.adresa, { back: true }) + `<main>
     <img class="photo" src="${p.url}" alt="Fotka měřidla">
     <button class="btn primary big" data-act="save">✓ Uložit</button>
     <div class="row">
@@ -621,7 +644,7 @@ function viewDetail(id) {
     const img = document.getElementById('detimg');
     if (p && img) { const url = URL.createObjectURL(new Blob([p.buf], { type: p.type })); img.src = url; img.onload = () => URL.revokeObjectURL(url); }
   });
-  return bar(m.meridlo, m.adresa, { back: true }) + `<main>
+  return bar(m.meridlo + (m.tarif ? ' – ' + m.tarif : ''), m.adresa, { back: true }) + `<main>
     <img class="photo" id="detimg" alt="Fotka měřidla">
     <div class="card" style="margin-top:10px">
       <dl class="meta">
@@ -644,7 +667,7 @@ function viewEditStav(id) {
   const m = S.meters.find((x) => x.id === id);
   const r = S.readings.get(id);
   if (!m || !r) { location.replace('#/'); return ''; }
-  return bar('Stav měřidla', `${m.meridlo} · ${m.adresa}`, { back: true }) + `<main>
+  return bar('Stav měřidla', `${m.meridlo}${m.tarif ? ' ' + m.tarif : ''} · ${m.adresa}`, { back: true }) + `<main>
     <label class="f" for="stav">Stav měřidla</label>
     <input class="f" id="stav" inputmode="decimal" autocomplete="off" placeholder="${m.posledni ? 'minule ' + esc(m.posledni) : ''}" value="${esc(r.stav)}">
     <label class="f" for="pozn">Poznámka</label>
@@ -670,7 +693,7 @@ function viewSend() {
   return bar('Odeslat odečty', `k ${fmtDatum(S.settings.datum)}`, { back: true }) + `<main>
     <div class="card">
       <dl class="meta">
-        <dt>Odečteno</dt><dd>${done} z ${vis.length} měřidel</dd>
+        <dt>Odečteno</dt><dd>${done} z ${vis.length} odečtů</dd>
         <dt>Neodesláno</dt><dd>${unsent} fotek</dd>
         <dt>V telefonu</dt><dd>${S.readings.size} fotek, ${fmtMB(totalBytes)}</dd>
       </dl>

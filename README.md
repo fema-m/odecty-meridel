@@ -27,17 +27,25 @@ kolegy. Soubor se pojmenuje např. `2026-12-21_0915_lipova-12-praha-2_elektromer
 |---|---|---|
 | Adresa | ano | stačí jen u prvního měřidla domu, prázdné řádky pod ní patří ke stejnému domu |
 | Měřidlo | ano | např. „Elektroměr – výtah“; podle slov elektro/voda/plyn se zvolí ikona |
+| Tarify | ne | u dvoutarifního elektroměru `2` (nebo `ano`, `T1+T2`, `1.8.1+1.8.2`); stačí i slovo „dvoutarifní“ v názvu měřidla |
 | Umístění | ne | sklep, strojovna… |
 | Výrobní číslo | ne | |
-| Poslední stav | ne | zobrazí se kolegovi pro kontrolu |
+| Poslední stav | ne | zobrazí se kolegovi pro kontrolu; u dvoutarifního = T1 (1.8.1) |
+| Poslední stav T2 | ne | jen u dvoutarifního elektroměru = T2 (1.8.2) |
 | Poznámka | ne | např. „klíč u správce“ |
 | Kolega | ne | když je vyplněn, kolega si po načtení vybere své jméno a uvidí jen své objekty |
 
 Pořadí řádků = pořadí v aplikaci (doporučeno řadit podle trasy obchůzky).
 
+**Dvoutarifní elektroměr** se v aplikaci zobrazí jako dvě položky, **T1 · 1.8.1** a **T2 · 1.8.2**.
+Každá má vlastní fotku a vlastní (dobrovolný) stav. Měřidlo je hotové, až jsou zelené obě.
+Aplikace záměrně nepíše „nízký/vysoký tarif“, protože zdroje se v přiřazení rozcházejí
+(ČEZ Distribuce: T1 = 1.8.1 = vysoký tarif, T2 = 1.8.2 = nízký tarif; některé weby uvádějí opak).
+Používá jen označení, které je přímo na elektroměru.
+
 ### Souhrn, který přijde e-mailem (`souhrn_odectu_<jméno>_<datum>.csv`)
 
-Adresa · Měřidlo · Umístění · Výrobní číslo · Minulý stav · Nový stav (zapsaný) ·
+Adresa · Měřidlo · Tarif · Umístění · Výrobní číslo · Minulý stav · Nový stav (zapsaný) ·
 Odečteno (datum a čas, nebo „NEODEČTENO“) · Odečetl · Fotka (název souboru) · Poznámka
 
 ## Instalace do telefonu
@@ -79,6 +87,8 @@ Lokální spuštění: `python3 -m http.server` a otevřít `http://localhost:80
 - **Jaká měřidla:** jen ta bez dálkového odečtu: elektroměr režie domu, elektroměr výtahu,
   hlavní vodoměr PVK, plynoměr kotelny, měřidla v malých činžácích. Vodoměry a indikátory
   v bytech se odečítají dálkově jinými aplikacemi a sem nepatří. Měřidel není mnoho.
+- **Dvoutarifní elektroměry:** dvě fotky a dva stavy, T1 / 1.8.1 a T2 / 1.8.2 (označení podle
+  typu elektroměru). Doplněno 14. 12. 2026.
 - **Bez čtení stavu z fotky** (žádné OCR). Zápis stavu je **čistě dobrovolný**, na jedno
   ťuknutí navíc.
 - **Data v mobilu**, jednou za čas „vyklopit“ / poslat fotky e-mailem, klidně na ťuknutí.

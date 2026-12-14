@@ -63,6 +63,7 @@ main { padding: 12px 12px 110px; max-width: 720px; margin: 0 auto; }
 .item .ico { font-size: 28px; width: 40px; text-align: center; flex: none; }
 .item .txt { flex: 1; min-width: 0; }
 .item .t1 { font-weight: 600; display: block; }
+.item .tarif { display: inline-block; font-size: 13px; font-weight: 700; background: #fff3c4; color: #6b4e00; border-radius: 6px; padding: 1px 6px; margin-left: 4px; white-space: nowrap; vertical-align: 1px; }
 .item .t2 { font-size: 14px; color: var(--seda); margin-top: 2px; display: block; }
 .item .stav { flex: none; font-size: 14px; font-weight: 700; color: var(--seda); text-align: right; }
 .item.hotovo { background: var(--zelena-svetla); border-color: var(--zelena); }
