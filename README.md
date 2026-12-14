@@ -1,0 +1,82 @@
+# Odečty měřidel – webová aplikace do mobilu
+
+Jednoduchá aplikace pro fotografický odečet měřidel v domech. Funguje na **Androidu i iPhonu**
+v prohlížeči, dá se „přidat na plochu“ jako aplikace. **Nemá žádný server.** Data jsou jen
+v telefonu, dokud je kolega sám neodešle.
+
+## Jak to funguje
+
+1. **Seznam měřidel** připravíte v Excelu (vzor: `vzor-meridla.xlsx`) a pošlete kolegům.
+   Kolega ho v aplikaci načte tlačítkem *Načíst seznam z Excelu*.
+2. Kolega vybere **adresu**, ťukne na **měřidlo** a otevře se **fotoaparát**.
+3. Po vyfocení ťukne na **✓ Uložit** a měřidlo **zezelená**. Další neodečtené měřidlo
+   v objektu se zvýrazní modře.
+4. **Stav** může volitelně zapsat (tlačítko *✎ Zapsat stav*), jinak stačí fotka.
+5. Tlačítko **📤 Odeslat odečty** otevře systémové „Sdílet“. Kolega zvolí e-mail a pošle
+   fotky a souhrn v Excelu. Fotky se automaticky rozdělí do zásilek po max. 15 MB.
+   Náhradní cesta: *Stáhnout vše jako ZIP*.
+
+Do každé fotky se dole vpíše adresa, měřidlo, umístění, výrobní číslo, datum, čas a jméno
+kolegy. Soubor se pojmenuje např. `2026-12-21_0915_lipova-12-praha-2_elektromer-vytah_41-552-288.jpg`.
+
+### Tabulka měřidel (Excel)
+
+| Sloupec | Povinný | Poznámka |
+|---|---|---|
+| Adresa | ano | stačí jen u prvního měřidla domu, prázdné řádky pod ní patří ke stejnému domu |
+| Měřidlo | ano | např. „Elektroměr – výtah“; podle slov elektro/voda/plyn se zvolí ikona |
+| Umístění | ne | sklep, strojovna… |
+| Výrobní číslo | ne | |
+| Poslední stav | ne | zobrazí se kolegovi pro kontrolu |
+| Poznámka | ne | např. „klíč u správce“ |
+| Kolega | ne | když je vyplněn, kolega si po načtení vybere své jméno a uvidí jen své objekty |
+
+Pořadí řádků = pořadí v aplikaci (doporučeno řadit podle trasy obchůzky).
+
+### Souhrn, který přijde e-mailem (`souhrn_odectu_<jméno>_<datum>.xlsx`)
+
+Adresa · Měřidlo · Umístění · Výrobní číslo · Minulý stav · Nový stav (zapsaný) ·
+Odečteno (datum a čas, nebo „NEODEČTENO“) · Odečetl · Fotka (název souboru) · Poznámka
+
+## Instalace do telefonu
+
+Aplikace musí běžet z adresy `https://…` (kvůli ukládání v telefonu a režimu offline).
+- **Android (Chrome):** otevřít odkaz → menu ⋮ → *Přidat na plochu* / *Instalovat aplikaci*.
+- **iPhone (Safari):** otevřít odkaz → tlačítko *Sdílet* → *Přidat na plochu*.
+  Na iPhonu je důležité spouštět aplikaci **z ikony na ploše**, ne ze Safari, jinak hrozí,
+  že iOS uložená data po čase smaže.
+
+Po prvním otevření funguje i bez internetu (sklepy). Internet je potřeba jen k odeslání.
+
+## Upozornění
+
+- Fotky jsou jen v telefonu. Doporučeno **odesílat průběžně** (např. každý den), ne až na konci.
+- Smazání dat prohlížeče / odinstalace aplikace smaže i neodeslané fotky.
+- Odeslání přes „Sdílet“ neumí předvyplnit adresáta. E-mail z nastavení se zobrazí v textu
+  zprávy, adresu je potřeba vybrat v poštovní aplikaci.
+
+## Technika
+
+Čisté HTML + JavaScript bez sestavování. `index.html`, `app.js`, `style.css`,
+`sw.js` (offline), `manifest.webmanifest`. Knihovny v `lib/`: SheetJS 0.18.5 (Excel),
+JSZip 3.10.1. Data jsou v IndexedDB prohlížeče.
+
+Lokální spuštění: `python3 -m http.server` a otevřít `http://localhost:8000`.
+
+---
+
+## Zadání a domluvené požadavky (zapamatováno)
+
+- **Účel:** odečty k **31. 12. 2026**, pořizují se cca **20. 12. 2026 – 10. 1. 2027**.
+- **Jaká měřidla:** jen ta bez dálkového odečtu: elektroměr režie domu, elektroměr výtahu,
+  hlavní vodoměr PVK, plynoměr kotelny, měřidla v malých činžácích. Vodoměry a indikátory
+  v bytech se odečítají dálkově jinými aplikacemi a sem nepatří. Měřidel není mnoho.
+- **Bez čtení stavu z fotky** (žádné OCR). Zápis stavu je **čistě dobrovolný**, na jedno
+  ťuknutí navíc.
+- **Data v mobilu**, jednou za čas „vyklopit“ / poslat fotky e-mailem, klidně na ťuknutí.
+- **Záměny měřidel** jsou vzácné (cca 1 z 50). Řeší se opakovanou návštěvou, žádné
+  složité kontroly (QR apod.) nejsou potřeba.
+- **Co nejlevnější a nejjednodušší** řešení na vyzkoušení. Cílem je nahradit papírové archy
+  rozdělené podle druhu měřidla, kde se musí pokaždé dohledávat dům.
+- Případná další vylepšení (až po vyzkoušení): sběr dat na server místo e-mailu,
+  nativní aplikace přes Capacitor, čtení stavu z fotky.
