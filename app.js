@@ -4,7 +4,7 @@
  */
 'use strict';
 
-const APP_VERSION = '1.0.4';
+const APP_VERSION = '1.0.5';
 const MAX_PHOTO_PX = 1600;        // delší strana fotky po zmenšení
 const JPEG_QUALITY = 0.72;
 const MAX_PART_BYTES = 15 * 1024 * 1024; // velikost jedné zásilky (e-mail mívá limit ~20–25 MB)
@@ -206,7 +206,11 @@ function isDvoutarif(tarify, meridlo) {
 }
 function expandMeter(base) { // z jednoho řádku tabulky udělá 1 nebo 2 položky k odečtu
   const { posledni2, tarify, ...m } = base;
-  if (!isDvoutarif(tarify, m.meridlo)) return [{ ...m, baseId: m.id, tarif: '', tk: '' }];
+  if (!isDvoutarif(tarify, m.meridlo)) {
+    // Jednotarifní elektroměr: fotí se jen T1 (1.8.1). T2 má na displeji malé neměnné číslo ze zkoušek – zanedbává se.
+    const t1 = /elektro|elektr|kwh/.test(norm(m.meridlo)) || /^(1|t1|1\.8\.1)$/.test(norm(tarify));
+    return [{ ...m, baseId: m.id, tarif: t1 ? 'T1 · 1.8.1' : '', tk: t1 ? 'T1' : '' }];
+  }
   return [
     { ...m, id: m.id + '-t1', baseId: m.id, tarif: 'T1 · 1.8.1', tk: 'T1' },
     { ...m, id: m.id + '-t2', baseId: m.id, tarif: 'T2 · 1.8.2', tk: 'T2', posledni: posledni2 || '' },
