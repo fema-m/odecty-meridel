@@ -4,7 +4,7 @@
  */
 'use strict';
 
-const APP_VERSION = '1.0.1';
+const APP_VERSION = '1.0.2';
 const MAX_PHOTO_PX = 1600;        // delší strana fotky po zmenšení
 const JPEG_QUALITY = 0.72;
 const MAX_PART_BYTES = 15 * 1024 * 1024; // velikost jedné zásilky (e-mail mívá limit ~20–25 MB)
@@ -132,6 +132,19 @@ function busy(on, text = 'Pracuji…') {
   document.getElementById('busy-text').textContent = text;
 }
 function go(hash) { location.hash = hash; }
+
+// Běží aplikace z ikony na ploše? (mimo ni telefon odesílání odmítá)
+function isStandalone() {
+  return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+}
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function plochaBanner() {
+  if (isStandalone()) return '';
+  const jak = isIOS
+    ? 'V Safari ťukněte na <b>Sdílet</b> (čtvereček se šipkou) → <b>Přidat na plochu</b>.'
+    : 'V Chromu ťukněte na <b>⋮</b> → <b>Přidat na plochu</b> / <b>Instalovat aplikaci</b>. Pokud nahoře vidíte křížek ✕, nejdřív <b>⋮ → Otevřít v Chromu</b>.';
+  return `<div class="banner info">📲 <b>Spouštějte aplikaci z ikony na ploše.</b> Jinak nepůjde odeslat e-mail a telefon může data časem smazat.${isIOS ? ' Na iPhonu začněte fotit až z ikony – fotky ze Safari se do ní nepřenesou.' : ''}<br>${jak}</div>`;
+}
 
 function visibleMeters() {
   const k = norm(S.settings.kolega);
@@ -447,6 +460,15 @@ async function sharePart(part) {
     await navigator.share(data);
   } catch (e) {
     if (e && e.name === 'AbortError') return; // uživatel sdílení zavřel
+    if (e && e.name === 'NotAllowedError' && !isStandalone()) {
+      alert('Odeslání je možné jen z aplikace spuštěné z ikony na ploše.\n\n' + (isIOS
+        ? 'V Safari: Sdílet → Přidat na plochu, pak aplikaci otevřete z ikony.'
+        : 'V Chromu: ⋮ → Přidat na plochu / Instalovat aplikaci, pak aplikaci otevřete z ikony.') +
+        (isIOS
+          ? '\n\nPozor: na iPhonu se odečty pořízené v Safari do aplikace na ploše nepřenesou. Pošlete je teď přes „Stáhnout vše jako ZIP“ a dál foťte už jen z ikony.'
+          : '\n\nOdečty pořízené v Chromu by se do aplikace na ploše měly přenést. Kdyby tam chyběly, pošlete je přes „Stáhnout vše jako ZIP“.'));
+      return;
+    }
     const jenFotky = part.files.filter((f) => f.type.startsWith('image/'));
     if (e && e.name === 'NotAllowedError' && jenFotky.length && jenFotky.length < part.files.length) {
       // pojistka: telefon odmítl některý soubor (souhrn) → příště pošleme jen fotky
@@ -509,6 +531,7 @@ function viewHome() {
   const right = '<button data-go="#/nastaveni" aria-label="Nastavení">⚙︎</button>';
   if (!S.meters.length) {
     return bar('Odečty měřidel', sub, { right }) + `<main>
+      ${plochaBanner()}
       <div class="card">
         <p><b>Vítejte.</b> Nejdřív nahrajte seznam měřidel z Excelu (sloupce <b>Adresa</b> a <b>Měřidlo</b>, další jsou nepovinné).</p>
         <button class="btn primary big" data-act="import">📄 Načíst seznam z Excelu</button>
@@ -535,6 +558,7 @@ function viewHome() {
   }).join('');
   const unsent = unsentCount();
   return bar('Odečty měřidel', sub, { right }) + `<main>
+    ${plochaBanner()}
     <p class="hint">Hotovo ${done} z ${total} měřidel · ${objs.length} objektů</p>
     ${objs.length > 6 ? `<input class="search" type="search" placeholder="Hledat adresu…" value="${esc(S.search)}" data-act="search">` : ''}
     <ul class="list" id="objlist">${items || '<p class="hint">Nic nenalezeno.</p>'}</ul>
@@ -651,6 +675,7 @@ function viewSend() {
         <dt>V telefonu</dt><dd>${S.readings.size} fotek, ${fmtMB(totalBytes)}</dd>
       </dl>
     </div>
+    ${plochaBanner()}
     ${!S.settings.jmeno ? '<div class="banner info">V nastavení vyplňte své jméno, ať je jasné, od koho odečty jsou.</div>' : ''}
     ${partsHtml || `
       <button class="btn blue big" data-act="prepare" data-only="1" ${unsent ? '' : 'disabled'}>📤 Odeslat neodeslané (${unsent})</button>

@@ -1,5 +1,5 @@
 // Service worker: aplikace se po prvním otevření načte i bez internetu (sklepy).
-const CACHE = 'odecty-v1.0.1';
+const CACHE = 'odecty-v1.0.2';
 const FILES = [
   './', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'lib/xlsx.full.min.js', 'lib/jszip.min.js',

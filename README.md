@@ -48,6 +48,12 @@ Aplikace musí běžet z adresy `https://…` (kvůli ukládání v telefonu a r
   Na iPhonu je důležité spouštět aplikaci **z ikony na ploše**, ne ze Safari, jinak hrozí,
   že iOS uložená data po čase smaže.
 
+**Odesílání funguje jen z aplikace spuštěné z ikony na ploše.** V prohlížeči nebo v okně
+otevřeném z jiné aplikace (Gmail, GitHub…) telefon sdílení odmítne chybou „Permission denied“.
+Ověřeno na Androidu 14. 12. 2026. Mimo plochu aplikace sama zobrazí upozornění s návodem.
+Na iPhonu má aplikace na ploše oddělené úložiště od Safari, takže fotky pořízené v Safari
+se do ní nepřenesou. Proto začít fotit až z ikony.
+
 Po prvním otevření funguje i bez internetu (sklepy). Internet je potřeba jen k odeslání.
 
 ## Upozornění
