@@ -4,7 +4,7 @@
  */
 'use strict';
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.1';
 const MAX_PHOTO_PX = 1600;        // delší strana fotky po zmenšení
 const JPEG_QUALITY = 0.72;
 const MAX_PART_BYTES = 15 * 1024 * 1024; // velikost jedné zásilky (e-mail mívá limit ~20–25 MB)
@@ -393,6 +393,20 @@ function summaryFile() {
   const name = `souhrn_odectu_${slug(S.settings.jmeno || 'kolega', 20)}_${stampDate()}.xlsx`;
   return new File([out], name, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
+/* Souhrn jako CSV pro sdílení: Chrome na Androidu nedovolí sdílet .xlsx
+ * (soubor Excelu odmítne chybou „Permission denied“), CSV povoluje.
+ * Středník + UTF-8 BOM = české Excely ho otevřou správně i s diakritikou. */
+function summaryCsv() {
+  const rows = summaryRows();
+  const head = Object.keys(rowFor({}, null));
+  const q = (v) => {
+    const t = String(v == null ? '' : v);
+    return /[";\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  };
+  const lines = [head.map(q).join(';'), ...rows.map((r) => head.map((h) => q(r[h])).join(';'))];
+  const name = `souhrn_odectu_${slug(S.settings.jmeno || 'kolega', 20)}_${stampDate()}.csv`;
+  return new File(['\ufeff' + lines.join('\r\n') + '\r\n'], name, { type: 'text/csv' });
+}
 async function prepareParts(onlyUnsent) {
   const list = [...S.readings.values()]
     .filter((r) => !onlyUnsent || !r.sentAt)
@@ -408,7 +422,7 @@ async function prepareParts(onlyUnsent) {
     cur.bytes += p.buf.byteLength;
   }
   if (cur.files.length || !parts.length) parts.push(cur);
-  const sum = summaryFile(); // souhrn přiložíme k první zásilce
+  const sum = summaryCsv(); // souhrn přiložíme k první zásilce
   parts[0].files.unshift(sum);
   parts[0].bytes += sum.size;
   parts.forEach((p, i) => { p.n = i + 1; p.total = parts.length; p.sent = false; });
@@ -433,7 +447,17 @@ async function sharePart(part) {
     await navigator.share(data);
   } catch (e) {
     if (e && e.name === 'AbortError') return; // uživatel sdílení zavřel
-    alert('Sdílení se nepovedlo: ' + (e && e.message ? e.message : e));
+    const jenFotky = part.files.filter((f) => f.type.startsWith('image/'));
+    if (e && e.name === 'NotAllowedError' && jenFotky.length && jenFotky.length < part.files.length) {
+      // pojistka: telefon odmítl některý soubor (souhrn) → příště pošleme jen fotky
+      part.files = jenFotky;
+      part.bytes = jenFotky.reduce((a, f) => a + f.size, 0);
+      part.bezSouhrnu = true;
+      render();
+      alert('Telefon odmítl přiložit souhrnnou tabulku. Ťukněte na „Odeslat“ znovu – pošlou se jen fotky. Tabulku lze získat přes „Stáhnout vše jako ZIP“.');
+      return;
+    }
+    alert('Sdílení se nepovedlo: ' + (e && e.message ? e.message : e) + '\n\nZkuste „Stáhnout vše jako ZIP“ a ZIP pošlete e-mailem ručně.');
     return;
   }
   if (confirm('Odeslalo se to? Pokud ano, označím tyto fotky jako odeslané.')) {
@@ -617,7 +641,7 @@ function viewSend() {
       <button class="btn ${p.sent ? '' : 'blue'} big" data-act="sharepart" data-i="${i}">
         ${p.sent ? '✓ ' : '📤 '}${p.total > 1 ? `Odeslat část ${p.n}/${p.total}` : 'Odeslat'} – ${p.ids.length} fotek, ${fmtMB(p.bytes)}
       </button>`).join('') +
-      `<p class="hint">Otevře se nabídka „Sdílet“ – zvolte e-mail (Gmail, Outlook…)${S.settings.email ? ` a pošlete na <b>${esc(S.settings.email)}</b>` : ''}. Souhrn v Excelu je přiložen u první části.</p>`;
+      `<p class="hint">Otevře se nabídka „Sdílet“ – zvolte e-mail (Gmail, Outlook…)${S.settings.email ? ` a pošlete na <b>${esc(S.settings.email)}</b>` : ''}. Souhrn (tabulka CSV, otevře se v Excelu) je přiložen u první části.</p>`;
   }
   return bar('Odeslat odečty', `k ${fmtDatum(S.settings.datum)}`, { back: true }) + `<main>
     <div class="card">

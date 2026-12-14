@@ -13,8 +13,10 @@ v telefonu, dokud je kolega sám neodešle.
    v objektu se zvýrazní modře.
 4. **Stav** může volitelně zapsat (tlačítko *✎ Zapsat stav*), jinak stačí fotka.
 5. Tlačítko **📤 Odeslat odečty** otevře systémové „Sdílet“. Kolega zvolí e-mail a pošle
-   fotky a souhrn v Excelu. Fotky se automaticky rozdělí do zásilek po max. 15 MB.
-   Náhradní cesta: *Stáhnout vše jako ZIP*.
+   fotky a souhrn jako tabulku **CSV** (otevře se v Excelu). Fotky se automaticky rozdělí
+   do zásilek po max. 15 MB. Náhradní cesta: *Stáhnout vše jako ZIP* (v ZIPu je souhrn jako .xlsx).
+   Proč CSV: Chrome na Androidu odmítá sdílet soubory .xlsx (chyba „Permission denied“), CSV povoluje.
+   Kdyby telefon odmítl i CSV, aplikace nabídne poslat samotné fotky.
 
 Do každé fotky se dole vpíše adresa, měřidlo, umístění, výrobní číslo, datum, čas a jméno
 kolegy. Soubor se pojmenuje např. `2026-12-21_0915_lipova-12-praha-2_elektromer-vytah_41-552-288.jpg`.
@@ -33,7 +35,7 @@ kolegy. Soubor se pojmenuje např. `2026-12-21_0915_lipova-12-praha-2_elektromer
 
 Pořadí řádků = pořadí v aplikaci (doporučeno řadit podle trasy obchůzky).
 
-### Souhrn, který přijde e-mailem (`souhrn_odectu_<jméno>_<datum>.xlsx`)
+### Souhrn, který přijde e-mailem (`souhrn_odectu_<jméno>_<datum>.csv`)
 
 Adresa · Měřidlo · Umístění · Výrobní číslo · Minulý stav · Nový stav (zapsaný) ·
 Odečteno (datum a čas, nebo „NEODEČTENO“) · Odečetl · Fotka (název souboru) · Poznámka
