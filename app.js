@@ -4,7 +4,7 @@
  */
 'use strict';
 
-const APP_VERSION = '1.0.5';
+const APP_VERSION = '1.0.6';
 const MAX_PHOTO_PX = 1600;        // delší strana fotky po zmenšení
 const JPEG_QUALITY = 0.72;
 const MAX_PART_BYTES = 15 * 1024 * 1024; // velikost jedné zásilky (e-mail mívá limit ~20–25 MB)
@@ -196,6 +196,7 @@ const COLS = {
   tarify: ['tarify', 'tarif', 'pocet tarifu', 'dvoutarif', 'dvoutarifni'],
   poznamka: ['poznamka', 'pozn.', 'pozn', 'poznamky'],
   kolega: ['kolega', 'odecitatel', 'odecita', 'pracovnik', 'kdo odecita', 'technik'],
+  info: ['info o dome', 'info o domu', 'informace o dome', 'dum info'],
 };
 // Dvoutarifní? Sloupec „Tarify“ (2 / ano / T1+T2 / 1.8.1+1.8.2 / NT+VT) nebo slovo „dvoutarif“ v názvu měřidla.
 function isDvoutarif(tarify, meridlo) {
@@ -255,7 +256,7 @@ function parseWorkbook(buf) {
     meters.push(...expandMeter({
       id, adresa: r.adresa, meridlo: r.meridlo, umisteni: r.umisteni || '', vc: r.vc || '',
       posledni: r.posledni || '', posledni2: r.posledni2 || '', tarify: r.tarify || '',
-      poznamka: r.poznamka || '', kolega: r.kolega || '',
+      poznamka: r.poznamka || '', kolega: r.kolega || '', info: r.info || '',
     }));
   }
   if (!meters.length) throw new Error('V tabulce jsem nenašel žádné řádky s adresou a měřidlem.');
@@ -631,7 +632,11 @@ function viewObject(adresa) {
     </button></li>`;
   }).join('');
   const allDone = done === list.length;
+  // Info o domě: všechny neprázdné texty ze sloupce „Info o domě“, jednotlivé body oddělené „ · “ nebo novým řádkem
+  const info = [...new Set(list.flatMap((m) => String(m.info || '').split(/\s+·\s+|\r?\n/)).map((t) => t.trim()).filter(Boolean))];
+  const infoHtml = info.length ? `<div class="banner dum"><b>ℹ️ O domě</b><ul>${info.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '';
   return bar(adresa, `${done} z ${list.length} odečteno`, { back: true }) + `<main>
+    ${infoHtml}
     ${allDone ? '<div class="banner">✓ Objekt je kompletně odečtený.</div>' : '<p class="hint">Ťukněte na měřidlo → otevře se fotoaparát.</p>'}
     <ul class="list">${items}</ul>
     ${allDone ? '<button class="btn primary" data-act="back">‹ Zpět na seznam objektů</button>' : ''}

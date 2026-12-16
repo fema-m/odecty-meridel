@@ -85,6 +85,11 @@ main { padding: 12px 12px 110px; max-width: 720px; margin: 0 auto; }
   padding: 14px 16px; margin-bottom: 12px; font-weight: 600;
 }
 .banner.info { background: #fff7e0; color: #6b4e00; font-weight: 400; border: 1px solid #f1d58a; }
+/* Info o domě (sloupec „Info o domě“ v Excelu) – rámeček nahoře na obrazovce domu */
+.banner.dum { background: #eef6f0; color: #1d1d1b; font-weight: 400; border: 1px solid #b9dcc4; font-size: 15px; }
+.banner.dum b { display: block; margin-bottom: 4px; color: #1e5631; }
+.banner.dum ul { margin: 0; padding-left: 18px; }
+.banner.dum li { margin: 3px 0; }
 
 /* Tlačítka */
 .btn {

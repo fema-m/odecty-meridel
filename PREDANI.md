@@ -1,10 +1,10 @@
 # Předávací dokument: aplikace Odečty měřidel
 
-Stav k 16. 12. 2026, verze aplikace **1.0.5**. Dokument shrnuje vývoj aplikace
+Stav k 16. 12. 2026, verze aplikace **1.0.6**. Dokument shrnuje vývoj aplikace
 (14.–16. 12. 2026), aby na něj mohl navázat jiný Claude nebo člověk bez předchozí konverzace.
 
-- **Aplikace (pro kolegy):** https://jaavon.github.io/odecty-meridel/
-- **Zdrojový kód:** https://github.com/jaavon/odecty-meridel (veřejný repozitář, větev `main` = to, co běží)
+- **Aplikace (pro kolegy):** https://fema-m.github.io/odecty-meridel/
+- **Zdrojový kód:** https://github.com/fema-m/odecty-meridel (veřejný repozitář, větev `main` = to, co běží)
 - **Návod a formát tabulky:** `README.md` v témže repozitáři, včetně hotového zadání pro přípravu Excelu
 - **Vzorová tabulka:** `vzor-meridla.xlsx`
 
@@ -88,7 +88,7 @@ Dále načtení skutečné tabulky měřidel a větší počet fotek (rozdělen�
 ## 6. Tabulka měřidel (Excel)
 
 Hlavička v tomto pořadí: **Adresa | Měřidlo | Tarify | Umístění | Výrobní číslo | Poslední stav |
-Poslední stav T2 | Poznámka | Kolega**.
+Poslední stav T2 | Poznámka | Kolega | Info o domě**.
 
 Povinné jsou jen Adresa a Měřidlo. Aplikace snese i jiné pořadí a podobné názvy sloupců,
 adresu stačí uvést jen u prvního měřidla domu. Podrobná pravidla a **hotové zadání pro Clauda**
@@ -103,7 +103,7 @@ dřívější fotku k němu nepřiřadí. Překlepy je proto lepší opravit **p
 
 - **Soubory:** `index.html`, `app.js` (veškerá logika), `style.css`, `sw.js` (offline),
   `manifest.webmanifest`, `icons/`, `lib/xlsx.full.min.js` (SheetJS 0.18.5), `lib/jszip.min.js` (JSZip 3.10.1).
-- **Nasazení:** push do větve `main` repozitáře `jaavon/odecty-meridel`. GitHub Pages
+- **Nasazení:** push do větve `main` repozitáře `fema-m/odecty-meridel` (organizace FEMA-M, správce účet javonfema). GitHub Pages
   (zdroj: main, kořen) se zveřejní sám za 1–10 min.
 - **Při každé změně zvýšit verzi na dvou místech:** `APP_VERSION` v `app.js` a `CACHE` v `sw.js`.
 - **Lokální test:** `python3 -m http.server` v kořeni repozitáře a otevřít `http://localhost:8000`.
@@ -124,6 +124,7 @@ dřívější fotku k němu nepřiřadí. Překlepy je proto lepší opravit **p
 | 1.0.3 | 14. 12. | Dvoutarifní elektroměry (T1 · 1.8.1 a T2 · 1.8.2), sloupce Tarify a Poslední stav T2 |
 | 1.0.4 | 14. 12. | Ukázková data se po aktualizaci obnoví, tlačítko „Nahrát ukázková data“ |
 | 1.0.5 | 14. 12. | Jednotarifní elektroměr se štítkem T1 · 1.8.1; zadání pro přípravu tabulky v README |
+| 1.0.6 | 16. 12. | Nepovinný sloupec „Info o domě“: rámeček „O domě“ nahoře na obrazovce domu (přístup, kontakty, co se neodečítá a proč). Interní označení měřidel se nemění, dřívější odečty zůstávají. Verze 1.0.5 sloupec jen ignoruje. Ověřeno lokálně (mobilní zobrazení), na telefonu zatím ne |
 
 ## 9. Otevřené úkoly
 
