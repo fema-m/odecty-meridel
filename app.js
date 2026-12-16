@@ -4,7 +4,7 @@
  */
 'use strict';
 
-const APP_VERSION = '1.0.6';
+const APP_VERSION = '1.0.7';
 const MAX_PHOTO_PX = 1600;        // delší strana fotky po zmenšení
 const JPEG_QUALITY = 0.72;
 const MAX_PART_BYTES = 15 * 1024 * 1024; // velikost jedné zásilky (e-mail mívá limit ~20–25 MB)
@@ -72,11 +72,13 @@ const S = {
   importPreview: null,   // načtená tabulka čekající na výběr kolegy
   sendParts: null,       // připravené zásilky k odeslání
 };
-const DEFAULT_SETTINGS = { jmeno: '', email: '', datum: '2026-12-31', kolega: '' };
+const ODECTY_EMAIL = 'jan.vokrouhlecky@fema-m.cz'; // kam se odečty posílají (Jan, 16. 12. 2026)
+const DEFAULT_SETTINGS = { jmeno: '', email: ODECTY_EMAIL, datum: '2026-12-31', kolega: '' };
 
 async function loadState() {
   S.meters = (await kvGet('meters')) || [];
   S.settings = Object.assign({}, DEFAULT_SETTINGS, (await kvGet('settings')) || {});
+  if (!S.settings.email) S.settings.email = ODECTY_EMAIL;
   const all = await readingsAll();
   S.readings = new Map(all.map((r) => [r.meterId, r]));
   // Ukázková data se po aktualizaci obnoví na aktuální podobu (i když byla nahrána starší verzí).
@@ -761,7 +763,7 @@ function viewSettings() {
       <label class="f" for="s-jmeno">Vaše jméno (bude na fotkách a v souhrnu)</label>
       <input class="f" id="s-jmeno" value="${esc(s.jmeno)}" autocomplete="name">
       <label class="f" for="s-email">Komu posílat (e-mail, zobrazí se při odesílání)</label>
-      <input class="f" id="s-email" type="email" value="${esc(s.email)}" autocomplete="email">
+      <input class="f" id="s-email" type="email" value="${esc(s.email)}" autocomplete="off">
       <label class="f" for="s-datum">Odečet k datu</label>
       <input class="f" id="s-datum" type="date" value="${esc(s.datum)}">
       ${kol.length ? `<label class="f" for="s-kolega">Zobrazovat objekty kolegy</label>
@@ -888,7 +890,7 @@ app.addEventListener('click', async (e) => {
     case 'pickwho': await finishImport(el.dataset.k); break;
     case 'savesettings': {
       S.settings.jmeno = document.getElementById('s-jmeno').value.trim();
-      S.settings.email = document.getElementById('s-email').value.trim();
+      S.settings.email = document.getElementById('s-email').value.trim() || ODECTY_EMAIL;
       S.settings.datum = document.getElementById('s-datum').value || DEFAULT_SETTINGS.datum;
       const k = document.getElementById('s-kolega');
       if (k) S.settings.kolega = k.value;
