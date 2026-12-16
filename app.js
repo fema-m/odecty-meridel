@@ -4,7 +4,7 @@
  */
 'use strict';
 
-const APP_VERSION = '1.0.8';
+const APP_VERSION = '1.0.9';
 const MAX_PHOTO_PX = 1600;        // delší strana fotky po zmenšení
 const JPEG_QUALITY = 0.72;
 const MAX_PART_BYTES = 15 * 1024 * 1024; // velikost jedné zásilky (e-mail mívá limit ~20–25 MB)
@@ -200,6 +200,7 @@ const COLS = {
   kolega: ['kolega', 'odecitatel', 'odecita', 'pracovnik', 'kdo odecita', 'technik'],
   info: ['info o dome', 'info o domu', 'informace o dome', 'dum info'],
   typ: ['typ objektu', 'druh objektu'], // "byt" = ikona postele místo domku v seznamu objektů (od 1.0.8)
+  dalkove: ['dalkovy odecet', 'radiove vodomery', 'notebook'], // neprázdné = v seznamu objektů 💻 a počet kusů pod počítadlem (od 1.0.9)
 };
 // Dvoutarifní? Sloupec „Tarify“ (2 / ano / T1+T2 / 1.8.1+1.8.2 / NT+VT) nebo slovo „dvoutarif“ v názvu měřidla.
 function isDvoutarif(tarify, meridlo) {
@@ -259,7 +260,7 @@ function parseWorkbook(buf) {
     meters.push(...expandMeter({
       id, adresa: r.adresa, meridlo: r.meridlo, umisteni: r.umisteni || '', vc: r.vc || '',
       posledni: r.posledni || '', posledni2: r.posledni2 || '', tarify: r.tarify || '',
-      poznamka: r.poznamka || '', kolega: r.kolega || '', info: r.info || '', typ: r.typ || '',
+      poznamka: r.poznamka || '', kolega: r.kolega || '', info: r.info || '', typ: r.typ || '', dalkove: r.dalkove || '',
     }));
   }
   if (!meters.length) throw new Error('V tabulce jsem nenašel žádné řádky s adresou a měřidlem.');
@@ -605,7 +606,7 @@ function viewHome() {
       <span class="txt"><span class="t1">${esc(o.adresa)}</span>
         <span class="t2">${o.list.filter((m, i, arr) => arr.findIndex((x) => (x.baseId || x.id) === (m.baseId || m.id)) === i).map((m) => ikona(m.meridlo)).join(' ')}</span>
         <div class="progress"><div style="width:${Math.round((d / o.list.length) * 100)}%"></div></div></span>
-      <span class="stav">${d}/${o.list.length}</span>
+      <span class="stav">${d}/${o.list.length}${(() => { const dk = (o.list.find((m) => m.dalkove) || {}).dalkove; return dk ? `<br><span class="nb" title="rádiové vodoměry – odečíst notebookem">💻 ${esc(dk.replace(/\s*ks$/, ''))}</span>` : ''; })()}</span>
     </button></li>`;
   }).join('');
   const unsent = unsentCount();

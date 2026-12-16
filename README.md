@@ -36,6 +36,7 @@ kolegy. Soubor se pojmenuje např. `2026-12-21_0915_lipova-12-praha-2_elektromer
 | Kolega | ne | když je vyplněn, kolega si po načtení vybere své jméno a uvidí jen své objekty |
 | Info o domě | ne | od verze 1.0.6: zobrazí se v rámečku nahoře na obrazovce domu (přístup, kontakty, co se v domě neodečítá a proč). Stačí u prvního měřidla domu, body oddělit novým řádkem v buňce nebo „ · “ |
 | Typ objektu | ne | od verze 1.0.8: "byt" = v seznamu objektů ikona postele místo domku. Cokoli jiného nebo prázdné = domek |
+| Dálkový odečet | ne | od verze 1.0.9: neprázdné (např. "16 ks") = v seznamu objektů pod počítadlem 💻 s počtem rádiových vodoměrů, které se v domě odečítají notebookem mimo aplikaci |
 
 Pořadí řádků = pořadí v aplikaci (doporučeno řadit podle trasy obchůzky).
 
@@ -117,7 +118,7 @@ minulé odečty):
 
 > Připrav tabulku Excel (.xlsx) pro aplikaci Odečty měřidel. První list se jmenuje „Měřidla“,
 > první řádek je hlavička přesně v tomto pořadí:
-> **Adresa | Měřidlo | Tarify | Umístění | Výrobní číslo | Poslední stav | Poslední stav T2 | Poznámka | Kolega | Info o domě | Typ objektu**
+> **Adresa | Měřidlo | Tarify | Umístění | Výrobní číslo | Poslední stav | Poslední stav T2 | Poznámka | Kolega | Info o domě | Typ objektu | Dálkový odečet**
 >
 > Pravidla:
 > 1. Jeden řádek = jedno fyzické měřidlo. Jen měřidla bez dálkového odečtu (elektroměr režie

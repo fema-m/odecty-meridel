@@ -68,6 +68,7 @@ main { padding: 12px 12px 110px; max-width: 720px; margin: 0 auto; }
 .item .stav { flex: none; font-size: 14px; font-weight: 700; color: var(--seda); text-align: right; }
 .item.hotovo { background: var(--zelena-svetla); border-color: var(--zelena); }
 .item.hotovo .stav { color: var(--zelena); }
+.item .stav .nb { font-size: 13px; font-weight: 600; color: var(--seda); white-space: nowrap; }
 .item.dalsi { border-color: var(--modra); }
 .item.flash { animation: flash 1.2s ease-out; }
 @keyframes flash { 0% { background: #b7ebc9; } 100% { background: var(--zelena-svetla); } }
