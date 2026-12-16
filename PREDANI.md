@@ -1,6 +1,6 @@
 # Předávací dokument: aplikace Odečty měřidel
 
-Stav k 16. 12. 2026, verze aplikace **1.0.7**. Dokument shrnuje vývoj aplikace
+Stav k 16. 12. 2026, verze aplikace **1.0.8**. Dokument shrnuje vývoj aplikace
 (14.–16. 12. 2026), aby na něj mohl navázat jiný Claude nebo člověk bez předchozí konverzace.
 
 - **Aplikace (pro kolegy):** https://fema-m.github.io/odecty-meridel/
@@ -126,6 +126,7 @@ dřívější fotku k němu nepřiřadí. Překlepy je proto lepší opravit **p
 | 1.0.5 | 14. 12. | Jednotarifní elektroměr se štítkem T1 · 1.8.1; zadání pro přípravu tabulky v README |
 | 1.0.6 | 16. 12. | Nepovinný sloupec „Info o domě“: rámeček „O domě“ nahoře na obrazovce domu (přístup, kontakty, co se neodečítá a proč). Interní označení měřidel se nemění, dřívější odečty zůstávají. Verze 1.0.5 sloupec jen ignoruje. Ověřeno lokálně (mobilní zobrazení), na telefonu zatím ne |
 | 1.0.7 | 16. 12. | Výchozí adresa pro odesílání "Komu posílat" je jan.vokrouhlecky@fema-m.cz (konstanta ODECTY_EMAIL v app.js), prázdné pole se doplní samo, telefon už do pole nenabízí vlastní adresu (autocomplete off). Sdílení přes Web Share příjemce předvyplnit neumí, adresa se jen zobrazí jako pokyn |
+| 1.0.8 | 16. 12. | Nepovinný sloupec "Typ objektu": hodnota "byt" = ikona postele místo domku v seznamu objektů (PR-1). Interní označení měřidel se nemění |
 
 ## 9. Otevřené úkoly
 
