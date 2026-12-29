@@ -4,10 +4,12 @@
  */
 'use strict';
 
-const APP_VERSION = '1.0.9';
+const APP_VERSION = '1.0.10';
 const MAX_PHOTO_PX = 1600;        // delší strana fotky po zmenšení
 const JPEG_QUALITY = 0.72;
 const MAX_PART_BYTES = 15 * 1024 * 1024; // velikost jedné zásilky (e-mail mívá limit ~20–25 MB)
+// Chrome dovolí sdílet najednou nejvýš 10 souborů, víc odmítne chybou „Permission denied“ (1.0.10)
+const MAX_PART_FILES = 10;
 
 const app = document.getElementById('app');
 const camInput = document.getElementById('cam');
@@ -482,7 +484,9 @@ async function prepareParts(onlyUnsent) {
   for (const r of list) {
     const p = await photoGet(r.meterId);
     if (!p) continue;
-    if (cur.files.length && cur.bytes + p.buf.byteLength > MAX_PART_BYTES) { parts.push(cur); cur = { files: [], ids: [], bytes: 0 }; }
+    // v první části nechat 1 místo na souhrn CSV
+    const maxFotek = parts.length ? MAX_PART_FILES : MAX_PART_FILES - 1;
+    if (cur.files.length && (cur.bytes + p.buf.byteLength > MAX_PART_BYTES || cur.files.length >= maxFotek)) { parts.push(cur); cur = { files: [], ids: [], bytes: 0 }; }
     cur.files.push(new File([p.buf], r.fileName, { type: p.type || 'image/jpeg', lastModified: Date.parse(r.takenAt) }));
     cur.ids.push(r.meterId);
     cur.bytes += p.buf.byteLength;
