@@ -130,6 +130,7 @@ dřívější fotku k němu nepřiřadí. Překlepy je proto lepší opravit **p
 | 1.0.9 | 16. 12. | Nepovinný sloupec "Dálkový odečet" (např. "16 ks"): v seznamu objektů pod počítadlem 💻 a počet rádiových vodoměrů, které se v domě čtou notebookem mimo aplikaci |
 | 1.0.10 | 29. 12. | Odeslání po částech nejvýš 10 souborů (Chrome víc odmítne chybou „Permission denied“) |
 | 1.0.11 | 30. 12. | Tlačítko „z galerie“ u každého neodečteného měřidla (skryté pole `#gal` bez `capture`): vložení fotky, kterou kolegovi někdo poslal. Popisek pod fotkou, v souhrnu poznámka „fotka vložená z galerie“. Uložená data a sloupce souhrnu se nemění |
+| 1.0.12 | 30. 12. | Tlačítka „z galerie“ u měřidel zrušena (rušila, situace je výjimečná). Místo nich jeden šedý odkaz „Mám fotku od někoho jiného“ pod seznamem: po ťuknutí měřidla otevírají galerii, po jedné fotce se vrátí focení. Foťák spuštěný z webu vlastní tlačítko galerie nemá, pole bez `capture` by se ptalo u každého měřidla |
 
 ## 9. Otevřené úkoly
 

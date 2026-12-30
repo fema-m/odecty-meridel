@@ -4,7 +4,7 @@
  */
 'use strict';
 
-const APP_VERSION = '1.0.11';
+const APP_VERSION = '1.0.12';
 const MAX_PHOTO_PX = 1600;        // delší strana fotky po zmenšení
 const JPEG_QUALITY = 0.72;
 const MAX_PART_BYTES = 15 * 1024 * 1024; // velikost jedné zásilky (e-mail mívá limit ~20–25 MB)
@@ -390,7 +390,7 @@ function photoFileName(m, when) {
   return [t, slug(m.adresa, 30), slug(m.meridlo, 30), m.tk ? m.tk : '', m.vc ? slug(m.vc, 20) : ''].filter(Boolean).join('_') + '.jpg';
 }
 
-/* Ťuknutí na měřidlo → fotoaparát, tlačítko „z galerie“ → výběr fotky z telefonu (např. poslal ji nájemník) */
+/* Ťuknutí na měřidlo → fotoaparát, „Mám fotku od někoho jiného“ → výběr fotky z telefonu (např. poslal ji nájemník) */
 function pickPhoto(input, meterId) {
   // když kolega výběr zruší, dřív pořízená fotka na potvrzovací obrazovce zůstane
   if (!S.pending || S.pending.meterId !== meterId) S.pending = { meterId };
@@ -642,17 +642,18 @@ function viewObject(adresa) {
   const list = visibleMeters().filter((m) => m.adresa === adresa);
   if (!list.length) { location.replace('#/'); return ''; }
   const next = list.find((m) => !isDone(m));
+  const zGalerie = S.galerieDum === adresa; // kolega ťukl na „Mám fotku od někoho jiného“ → měřidla otevírají galerii
   const done = list.filter(isDone).length;
   const items = list.map((m) => {
     const r = S.readings.get(m.id);
     const cls = [r ? 'hotovo' : '', !r && next && m.id === next.id && done > 0 ? 'dalsi' : '', S.flash === m.id ? 'flash' : ''].join(' ');
     const t2 = [m.umisteni, m.vc ? 'VČ ' + m.vc : '', m.poznamka].filter(Boolean).map(esc).join(' · ');
-    const stav = r ? `✓ ${esc(new Date(r.takenAt).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' }))}${r.stav ? `<br>${esc(r.stav)}` : ''}${r.sentAt ? '<br>📤' : ''}` : '📷';
-    return `<li class="radek"><button class="item ${cls}" id="it-${m.id}" data-act="${r ? 'detail' : 'shoot'}" data-id="${m.id}">
+    const stav = r ? `✓ ${esc(new Date(r.takenAt).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' }))}${r.stav ? `<br>${esc(r.stav)}` : ''}${r.sentAt ? '<br>📤' : ''}` : zGalerie ? IKONA_GALERIE : '📷';
+    return `<li><button class="item ${cls}" id="it-${m.id}" data-act="${r ? 'detail' : zGalerie ? 'gallery' : 'shoot'}" data-id="${m.id}">
       <span class="ico">${ikona(m.meridlo)}</span>
       <span class="txt"><span class="t1">${esc(m.meridlo)}${m.tarif ? ` <span class="tarif">${esc(m.tarif)}</span>` : ''}</span><span class="t2">${t2}${m.posledni ? `<br>minule: ${esc(m.posledni)}` : ''}</span></span>
       <span class="stav">${stav}</span>
-    </button>${r ? '' : `<button class="gal" data-act="gallery" data-id="${m.id}" aria-label="Vložit fotku z galerie: ${esc(m.meridlo)}">${IKONA_GALERIE}<span>z galerie</span></button>`}</li>`;
+    </button></li>`;
   }).join('');
   const allDone = done === list.length;
   // Info o domě: všechny neprázdné texty ze sloupce „Info o domě“, jednotlivé body oddělené „ · “ nebo novým řádkem
@@ -660,8 +661,11 @@ function viewObject(adresa) {
   const infoHtml = info.length ? `<div class="banner dum"><b>ℹ️ O domě</b><ul>${info.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '';
   return bar(adresa, `${done} z ${list.length} odečteno`, { back: true }) + `<main>
     ${infoHtml}
-    ${allDone ? '<div class="banner">✓ Objekt je kompletně odečtený.</div>' : '<p class="hint">Ťukněte na měřidlo → otevře se fotoaparát. Fotku, kterou vám někdo poslal, vložíte tlačítkem „z galerie“.</p>'}
+    ${allDone ? '<div class="banner">✓ Objekt je kompletně odečtený.</div>'
+      : zGalerie ? '<div class="banner info" id="galinfo">Ťukněte na měřidlo, ke kterému fotka patří → otevře se galerie.</div>'
+        : '<p class="hint">Ťukněte na měřidlo → otevře se fotoaparát.</p>'}
     <ul class="list">${items}</ul>
+    ${allDone ? '' : `<button class="tise" data-act="galmode" data-adresa="${esc(adresa)}">${zGalerie ? 'Zrušit, budu fotit' : 'Mám fotku od někoho jiného'}</button>`}
     ${allDone ? '<button class="btn primary" data-act="back">‹ Zpět na seznam objektů</button>' : ''}
   </main>`;
 }
@@ -832,6 +836,7 @@ function render() {
 }
 window.addEventListener('hashchange', () => {
   if (!location.hash.startsWith('#/odeslat')) S.sendParts = null;
+  S.galerieDum = null; // výběr z galerie platí jen pro jednu fotku, pak se zase fotí
   render();
 });
 
@@ -865,6 +870,13 @@ app.addEventListener('click', async (e) => {
     case 'shoot': shoot(id); break;
     case 'detail': go('#/meridlo/' + id); break;
     case 'gallery': fromGallery(id); break;
+    case 'galmode': {
+      S.galerieDum = S.galerieDum ? null : el.dataset.adresa;
+      render();
+      const gi = document.getElementById('galinfo');
+      if (gi) gi.scrollIntoView({ block: 'center' });
+      break;
+    }
     case 'retake': (S.pending.galerie ? fromGallery : shoot)(S.pending.meterId); break;
     case 'showstav':
       document.getElementById('stavbox').hidden = false;
