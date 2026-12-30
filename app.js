@@ -4,7 +4,7 @@
  */
 'use strict';
 
-const APP_VERSION = '1.0.10';
+const APP_VERSION = '1.0.11';
 const MAX_PHOTO_PX = 1600;        // delší strana fotky po zmenšení
 const JPEG_QUALITY = 0.72;
 const MAX_PART_BYTES = 15 * 1024 * 1024; // velikost jedné zásilky (e-mail mívá limit ~20–25 MB)
@@ -13,6 +13,7 @@ const MAX_PART_FILES = 10;
 
 const app = document.getElementById('app');
 const camInput = document.getElementById('cam');
+const galInput = document.getElementById('gal');
 const xlsInput = document.getElementById('xls');
 
 /* ------------------------------------------------------------------ */
@@ -350,30 +351,36 @@ function wrapLine(ctx, text, maxW) {
   while (t.length > 3 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
   return t + '…';
 }
-async function compressPhoto(file, meter, when) {
+async function compressPhoto(file, meter, when, galerie) {
   const img = await loadImage(file);
   const w0 = img.naturalWidth, h0 = img.naturalHeight;
   const scale = Math.min(1, MAX_PHOTO_PX / Math.max(w0, h0));
   const w = Math.round(w0 * scale), h = Math.round(h0 * scale);
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  const ctx = c.getContext('2d');
-  ctx.drawImage(img, 0, 0, w, h);
   // popisek dole: adresa, měřidlo, výrobní číslo, čas, kdo
   const fs = Math.max(14, Math.round(w / 38));
-  const lines = [
-    `${meter.adresa} – ${meter.meridlo}${meter.tarif ? ' – ' + meter.tarif : ''}`,
-    [meter.umisteni, meter.vc ? 'VČ ' + meter.vc : '', fmtCas(when), S.settings.jmeno].filter(Boolean).join(' · '),
-  ];
+  const misto = [meter.umisteni, meter.vc ? 'VČ ' + meter.vc : ''];
+  const lines = [`${meter.adresa} – ${meter.meridlo}${meter.tarif ? ' – ' + meter.tarif : ''}`];
+  if (galerie) {
+    if (misto.some(Boolean)) lines.push(misto.filter(Boolean).join(' · '));
+    lines.push(['Fotka z galerie, vloženo ' + fmtCas(when), S.settings.jmeno].filter(Boolean).join(' · '));
+  } else {
+    lines.push([...misto, fmtCas(when), S.settings.jmeno].filter(Boolean).join(' · '));
+  }
   const pad = Math.round(fs * 0.6);
   const bandH = lines.length * Math.round(fs * 1.3) + pad * 2;
-  ctx.fillStyle = 'rgba(0,0,0,0.6)';
-  ctx.fillRect(0, h - bandH, w, bandH);
+  // cizí fotka může být oříznutá těsně kolem číselníku → popisek patří pod ni, ne přes ni
+  const vyska = galerie ? h + bandH : h;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = vyska;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0, w, h);
+  ctx.fillStyle = galerie ? '#333' : 'rgba(0,0,0,0.6)';
+  ctx.fillRect(0, vyska - bandH, w, bandH);
   ctx.fillStyle = '#fff';
   ctx.textBaseline = 'top';
   lines.forEach((ln, i) => {
     ctx.font = `${i === 0 ? '600 ' : ''}${fs}px -apple-system, Roboto, Arial, sans-serif`;
-    ctx.fillText(wrapLine(ctx, ln, w - pad * 2), pad, h - bandH + pad + i * Math.round(fs * 1.3));
+    ctx.fillText(wrapLine(ctx, ln, w - pad * 2), pad, vyska - bandH + pad + i * Math.round(fs * 1.3));
   });
   return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('Fotku se nepodařilo uložit'))), 'image/jpeg', JPEG_QUALITY));
 }
@@ -383,15 +390,20 @@ function photoFileName(m, when) {
   return [t, slug(m.adresa, 30), slug(m.meridlo, 30), m.tk ? m.tk : '', m.vc ? slug(m.vc, 20) : ''].filter(Boolean).join('_') + '.jpg';
 }
 
-/* Ťuknutí na měřidlo → fotoaparát */
-function shoot(meterId) {
-  S.pending = { meterId };
+/* Ťuknutí na měřidlo → fotoaparát, tlačítko „z galerie“ → výběr fotky z telefonu (např. poslal ji nájemník) */
+function pickPhoto(input, meterId) {
+  // když kolega výběr zruší, dřív pořízená fotka na potvrzovací obrazovce zůstane
+  if (!S.pending || S.pending.meterId !== meterId) S.pending = { meterId };
   try { sessionStorage.setItem('pendingMeter', meterId); } catch (e) { /* nevadí */ }
-  camInput.value = '';
-  camInput.click();
+  input.value = '';
+  input.click();
 }
-camInput.addEventListener('change', async () => {
-  const file = camInput.files && camInput.files[0];
+function shoot(meterId) { pickPhoto(camInput, meterId); }
+function fromGallery(meterId) { pickPhoto(galInput, meterId); }
+camInput.addEventListener('change', () => photoPicked(camInput, false));
+galInput.addEventListener('change', () => photoPicked(galInput, true));
+async function photoPicked(input, galerie) {
+  const file = input.files && input.files[0];
   if (!file) return;
   const meterId = (S.pending && S.pending.meterId) || sessionStorage.getItem('pendingMeter');
   const meter = S.meters.find((m) => m.id === meterId);
@@ -399,16 +411,16 @@ camInput.addEventListener('change', async () => {
   busy(true, 'Upravuji fotku…');
   try {
     const when = new Date().toISOString();
-    const blob = await compressPhoto(file, meter, when);
+    const blob = await compressPhoto(file, meter, when, galerie);
     if (S.pending && S.pending.url) URL.revokeObjectURL(S.pending.url);
-    S.pending = { meterId, blob, when, url: URL.createObjectURL(blob) };
+    S.pending = { meterId, blob, when, galerie, url: URL.createObjectURL(blob) };
     busy(false);
     if (location.hash.startsWith('#/potvrdit')) render(); else go('#/potvrdit');
   } catch (e) {
     busy(false);
     alert('Chyba při zpracování fotky: ' + e.message);
   }
-});
+}
 
 async function savePending({ stav, poznamka }) {
   const p = S.pending;
@@ -420,6 +432,7 @@ async function savePending({ stav, poznamka }) {
     umisteni: meter.umisteni, vc: meter.vc, posledni: meter.posledni,
     takenAt: p.when, stav: stav || '', poznamka: poznamka || '',
     jmeno: S.settings.jmeno || '', fileName: photoFileName(meter, p.when), size: buf.byteLength, sentAt: null,
+    galerie: !!p.galerie,
   };
   await photoPut(meter.id, { buf, type: 'image/jpeg' });
   await readingPut(reading);
@@ -449,7 +462,7 @@ function rowFor(m, r) {
     'Adresa': m.adresa, 'Měřidlo': m.meridlo, 'Tarif': m.tarif || '', 'Umístění': m.umisteni || '', 'Výrobní číslo': m.vc || '',
     'Minulý stav': m.posledni || '', 'Nový stav (zapsaný)': r ? r.stav : '',
     'Odečteno': r ? fmtCas(r.takenAt) : 'NEODEČTENO', 'Odečetl': r ? r.jmeno : '',
-    'Fotka (soubor)': r ? r.fileName : '', 'Poznámka': r ? r.poznamka : '',
+    'Fotka (soubor)': r ? r.fileName : '', 'Poznámka': r ? [r.galerie ? 'fotka vložená z galerie' : '', r.poznamka].filter(Boolean).join(', ') : '',
   };
 }
 function summaryFile() {
@@ -623,6 +636,8 @@ function viewHome() {
   <div class="bottom"><button class="btn ${unsent ? 'blue' : ''}" data-go="#/odeslat">📤 Odeslat odečty${unsent ? ` (${unsent} neodesláno)` : ''}</button></div>`;
 }
 
+const IKONA_GALERIE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 18l5.5-5.5 3.5 3.5 3-3 4.5 4.5"/></svg>';
+
 function viewObject(adresa) {
   const list = visibleMeters().filter((m) => m.adresa === adresa);
   if (!list.length) { location.replace('#/'); return ''; }
@@ -633,11 +648,11 @@ function viewObject(adresa) {
     const cls = [r ? 'hotovo' : '', !r && next && m.id === next.id && done > 0 ? 'dalsi' : '', S.flash === m.id ? 'flash' : ''].join(' ');
     const t2 = [m.umisteni, m.vc ? 'VČ ' + m.vc : '', m.poznamka].filter(Boolean).map(esc).join(' · ');
     const stav = r ? `✓ ${esc(new Date(r.takenAt).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' }))}${r.stav ? `<br>${esc(r.stav)}` : ''}${r.sentAt ? '<br>📤' : ''}` : '📷';
-    return `<li><button class="item ${cls}" id="it-${m.id}" data-act="${r ? 'detail' : 'shoot'}" data-id="${m.id}">
+    return `<li class="radek"><button class="item ${cls}" id="it-${m.id}" data-act="${r ? 'detail' : 'shoot'}" data-id="${m.id}">
       <span class="ico">${ikona(m.meridlo)}</span>
       <span class="txt"><span class="t1">${esc(m.meridlo)}${m.tarif ? ` <span class="tarif">${esc(m.tarif)}</span>` : ''}</span><span class="t2">${t2}${m.posledni ? `<br>minule: ${esc(m.posledni)}` : ''}</span></span>
       <span class="stav">${stav}</span>
-    </button></li>`;
+    </button>${r ? '' : `<button class="gal" data-act="gallery" data-id="${m.id}" aria-label="Vložit fotku z galerie: ${esc(m.meridlo)}">${IKONA_GALERIE}<span>z galerie</span></button>`}</li>`;
   }).join('');
   const allDone = done === list.length;
   // Info o domě: všechny neprázdné texty ze sloupce „Info o domě“, jednotlivé body oddělené „ · “ nebo novým řádkem
@@ -645,7 +660,7 @@ function viewObject(adresa) {
   const infoHtml = info.length ? `<div class="banner dum"><b>ℹ️ O domě</b><ul>${info.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '';
   return bar(adresa, `${done} z ${list.length} odečteno`, { back: true }) + `<main>
     ${infoHtml}
-    ${allDone ? '<div class="banner">✓ Objekt je kompletně odečtený.</div>' : '<p class="hint">Ťukněte na měřidlo → otevře se fotoaparát.</p>'}
+    ${allDone ? '<div class="banner">✓ Objekt je kompletně odečtený.</div>' : '<p class="hint">Ťukněte na měřidlo → otevře se fotoaparát. Fotku, kterou vám někdo poslal, vložíte tlačítkem „z galerie“.</p>'}
     <ul class="list">${items}</ul>
     ${allDone ? '<button class="btn primary" data-act="back">‹ Zpět na seznam objektů</button>' : ''}
   </main>`;
@@ -656,18 +671,19 @@ function viewConfirm() {
   if (!p || !p.blob) { location.replace('#/'); return ''; }
   const m = S.meters.find((x) => x.id === p.meterId);
   const old = S.readings.get(p.meterId);
+  const stavOpen = !!(old && old.stav) || p.galerie; // u fotky z galerie rovnou nabídnout poznámku, od koho je
   return bar(m.meridlo + (m.tarif ? ' – ' + m.tarif : ''), m.adresa, { back: true }) + `<main>
     <img class="photo" src="${p.url}" alt="Fotka měřidla">
     <button class="btn primary big" data-act="save">✓ Uložit</button>
     <div class="row">
-      <button class="btn" data-act="retake">↻ Znovu vyfotit</button>
-      <button class="btn" data-act="showstav" ${old && old.stav ? 'hidden' : ''}>✎ Zapsat stav</button>
+      <button class="btn" data-act="retake">${p.galerie ? '↻ Vybrat jinou' : '↻ Znovu vyfotit'}</button>
+      <button class="btn" data-act="showstav" ${stavOpen ? 'hidden' : ''}>✎ Zapsat stav</button>
     </div>
-    <div id="stavbox" ${old && old.stav ? '' : 'hidden'}>
+    <div id="stavbox" ${stavOpen ? '' : 'hidden'}>
       <label class="f" for="stav">Stav měřidla (nepovinné)</label>
       <input class="f" id="stav" inputmode="decimal" autocomplete="off" placeholder="${m.posledni ? 'minule ' + esc(m.posledni) : 'např. 12345,6'}" value="${esc(old ? old.stav : '')}">
       <label class="f" for="pozn">Poznámka (nepovinné)</label>
-      <input class="f" id="pozn" autocomplete="off" value="${esc(old ? old.poznamka : '')}">
+      <input class="f" id="pozn" autocomplete="off" ${p.galerie ? 'placeholder="kdo a kdy ji vyfotil"' : ''} value="${esc(old ? old.poznamka : '')}">
       <button class="btn primary" data-act="save">✓ Uložit i se stavem</button>
     </div>
   </main>`;
@@ -686,7 +702,7 @@ function viewDetail(id) {
     <img class="photo" id="detimg" alt="Fotka měřidla">
     <div class="card" style="margin-top:10px">
       <dl class="meta">
-        <dt>Odečteno</dt><dd>${esc(fmtCas(r.takenAt))}${r.jmeno ? ' · ' + esc(r.jmeno) : ''}</dd>
+        <dt>${r.galerie ? 'Vloženo z galerie' : 'Odečteno'}</dt><dd>${esc(fmtCas(r.takenAt))}${r.jmeno ? ' · ' + esc(r.jmeno) : ''}</dd>
         ${m.umisteni ? `<dt>Umístění</dt><dd>${esc(m.umisteni)}</dd>` : ''}
         ${m.vc ? `<dt>Výr. číslo</dt><dd>${esc(m.vc)}</dd>` : ''}
         ${m.posledni ? `<dt>Minule</dt><dd>${esc(m.posledni)}</dd>` : ''}
@@ -696,6 +712,7 @@ function viewDetail(id) {
       </dl>
     </div>
     <button class="btn" data-act="shoot" data-id="${m.id}">📷 Vyfotit znovu</button>
+    <button class="btn" data-act="gallery" data-id="${m.id}">Vložit jinou fotku z galerie</button>
     <button class="btn" data-act="editstav" data-id="${m.id}">✎ Zapsat / upravit stav</button>
     <button class="btn danger" data-act="delreading" data-id="${m.id}">Smazat tento odečet</button>
   </main>`;
@@ -847,7 +864,8 @@ app.addEventListener('click', async (e) => {
       break;
     case 'shoot': shoot(id); break;
     case 'detail': go('#/meridlo/' + id); break;
-    case 'retake': shoot(S.pending.meterId); break;
+    case 'gallery': fromGallery(id); break;
+    case 'retake': (S.pending.galerie ? fromGallery : shoot)(S.pending.meterId); break;
     case 'showstav':
       document.getElementById('stavbox').hidden = false;
       el.hidden = true;

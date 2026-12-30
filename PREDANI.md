@@ -128,6 +128,8 @@ dřívější fotku k němu nepřiřadí. Překlepy je proto lepší opravit **p
 | 1.0.7 | 16. 12. | Výchozí adresa pro odesílání "Komu posílat" je jan.vokrouhlecky@fema-m.cz (konstanta ODECTY_EMAIL v app.js), prázdné pole se doplní samo, telefon už do pole nenabízí vlastní adresu (autocomplete off). Sdílení přes Web Share příjemce předvyplnit neumí, adresa se jen zobrazí jako pokyn |
 | 1.0.8 | 16. 12. | Nepovinný sloupec "Typ objektu": hodnota "byt" = ikona postele místo domku v seznamu objektů (PR-1). Interní označení měřidel se nemění |
 | 1.0.9 | 16. 12. | Nepovinný sloupec "Dálkový odečet" (např. "16 ks"): v seznamu objektů pod počítadlem 💻 a počet rádiových vodoměrů, které se v domě čtou notebookem mimo aplikaci |
+| 1.0.10 | 29. 12. | Odeslání po částech nejvýš 10 souborů (Chrome víc odmítne chybou „Permission denied“) |
+| 1.0.11 | 30. 12. | Tlačítko „z galerie“ u každého neodečteného měřidla (skryté pole `#gal` bez `capture`): vložení fotky, kterou kolegovi někdo poslal. Popisek pod fotkou, v souhrnu poznámka „fotka vložená z galerie“. Uložená data a sloupce souhrnu se nemění |
 
 ## 9. Otevřené úkoly
 
