@@ -11,7 +11,7 @@ v telefonu, dokud je kolega sám neodešle.
 2. Kolega vybere **adresu**, ťukne na **měřidlo** a otevře se **fotoaparát**.
 3. Po vyfocení ťukne na **✓ Uložit** a měřidlo **zezelená**. Další neodečtené měřidlo
    v objektu se zvýrazní modře.
-   **Fotku, kterou mu někdo poslal** (když se k měřidlu nedostal), vloží přes nenápadný odkaz
+   **Fotku, kterou mu někdo poslal** (když se k měřidlu nedostal), vloží přes tlačítko
    **Mám fotku od někoho jiného** pod seznamem měřidel: ťukne na něj, pak na měřidlo a otevře se galerie
    (od verze 1.0.12). Další měřidlo se zase fotí. Popisek je pod fotkou, aby nezakryl číselník, a píše se v něm
    i v Poznámce souhrnu, že fotka je z galerie. Datum „Odečteno“ je u ní den vložení, ne vyfocení.

@@ -665,7 +665,7 @@ function viewObject(adresa) {
       : zGalerie ? '<div class="banner info" id="galinfo">Ťukněte na měřidlo, ke kterému fotka patří → otevře se galerie.</div>'
         : '<p class="hint">Ťukněte na měřidlo → otevře se fotoaparát.</p>'}
     <ul class="list">${items}</ul>
-    ${allDone ? '' : `<button class="tise" data-act="galmode" data-adresa="${esc(adresa)}">${zGalerie ? 'Zrušit, budu fotit' : 'Mám fotku od někoho jiného'}</button>`}
+    ${allDone ? '' : `<button class="btn odjinud" data-act="galmode" data-adresa="${esc(adresa)}">${zGalerie ? 'Zrušit, budu fotit' : IKONA_GALERIE + ' Mám fotku od někoho jiného'}</button>`}
     ${allDone ? '<button class="btn primary" data-act="back">‹ Zpět na seznam objektů</button>' : ''}
   </main>`;
 }

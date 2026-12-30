@@ -67,8 +67,6 @@ main { padding: 12px 12px 110px; max-width: 720px; margin: 0 auto; }
 .item .t2 { font-size: 14px; color: var(--seda); margin-top: 2px; display: block; }
 .item .stav { flex: none; font-size: 14px; font-weight: 700; color: var(--seda); text-align: right; }
 .item .stav svg { width: 24px; height: 24px; display: block; }
-/* Nenápadný odkaz pod seznamem měřidel: fotka, kterou kolegovi někdo poslal (výjimečné) */
-.tise { display: block; margin: 14px auto 0; padding: 10px 14px; border: 0; background: none; color: var(--seda); font-size: 14px; text-decoration: underline; cursor: pointer; }
 .item.hotovo { background: var(--zelena-svetla); border-color: var(--zelena); }
 .item.hotovo .stav { color: var(--zelena); }
 .item .stav .nb { font-size: 13px; font-weight: 600; color: var(--seda); white-space: nowrap; }
@@ -106,6 +104,9 @@ main { padding: 12px 12px 110px; max-width: 720px; margin: 0 auto; }
 .btn.blue { background: var(--modra); color: #fff; }
 .btn.danger { background: #fdecea; color: var(--cervena); }
 .btn.link { background: none; color: var(--modra); font-weight: 500; padding: 10px; }
+/* Jediné tlačítko pod seznamem měřidel: fotka, kterou kolegovi někdo poslal (výjimečné) */
+.btn.odjinud { background: #fff; color: var(--modra); border: 1px solid var(--cara); margin-top: 16px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.btn.odjinud svg { width: 24px; height: 24px; flex: none; }
 .btn:disabled { opacity: .5; }
 .row { display: flex; gap: 10px; }
 .row > * { flex: 1; }
